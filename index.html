@@ -1252,22 +1252,25 @@ document.getElementById("lang").addEventListener("change",()=>setTimeout(draw));
 <script>
 (()=>{
  const submit=document.getElementById('submitBtn');
- const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='groqReviewBtn';btn.textContent='AI ilə yoxla';submit.after(btn);
+ const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='groqReviewBtn';btn.textContent='İzahlı Nəticə';submit.after(btn);
  const result=document.createElement('pre');result.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;display:none';document.getElementById('output').after(result);
+ const reviews=new Map(), pending=new Set();let shown=selected;
+ function refresh(){const id=selected;if(id!==shown)shown=id;btn.disabled=pending.has(id);result.style.display=reviews.has(id)?'block':'none';result.textContent=reviews.get(id)||'';}
+ setInterval(refresh,100);
  btn.onclick=async()=>{
- result.style.display='block';
- const p=problems.find(x=>x.id===selected),code=document.getElementById('code').value;
- if(!p||!code.trim()){result.textContent='Əvvəlcə məsələ seç və kod yaz.';return;}
- if(!sb){result.textContent='Supabase bağlantısı yoxdur.';return;}
+ const id=selected,p=problems.find(x=>x.id===id),code=document.getElementById('code').value,language=document.getElementById('language').value;
+ const show=(message)=>{reviews.set(id,message);refresh()};
+ if(!p||!code.trim()){show('Əvvəlcə məsələ seç və kod yaz.');return;}
+ if(!sb){show('Supabase bağlantısı yoxdur.');return;}
  const {data:{session}}=await sb.auth.getSession();
- if(!session){result.textContent='Əvvəlcə hesabına daxil ol.';return;}
- if(!confirm('Məsələ və kod AI rəyi üçün Groq xidmətinə göndəriləcək. Davam edilsin?'))return;
- btn.disabled=true;result.textContent='AI rəyi hazırlanır...';
- try{const {data,error}=await sb.functions.invoke('groq-ai',{body:{problem:{title:loc(p.title),description:loc(p.description)},code,language:document.getElementById('language').value}});
+ if(!session){show('Əvvəlcə hesabına daxil ol.');return;}
+ if(!confirm('Məsələ və kod rəy üçün Groq xidmətinə göndəriləcək. Davam edilsin?'))return;
+ pending.add(id);show('Nəticə hazırlanır...');
+ try{const {data,error}=await sb.functions.invoke('groq-ai',{body:{problem:{title:loc(p.title),description:loc(p.description)},code,language}});
  if(error){let msg=error.message;try{msg=(await error.context.json()).error||msg}catch{}throw new Error(msg)}
- result.textContent=data?.review||data?.result||data?.error||'Rəy yoxdur.';
- }catch(e){result.textContent='AI xətası: '+e.message}finally{btn.disabled=false}
- };
+ show(data?.review||data?.result||data?.error||'Rəy yoxdur.');
+ }catch(e){show('Xəta: '+e.message)}finally{pending.delete(id);refresh()}
+ };refresh();
 })();
 </script>
 </body></html>
