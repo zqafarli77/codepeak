@@ -1254,23 +1254,46 @@ document.getElementById("lang").addEventListener("change",()=>setTimeout(draw));
  const submit=document.getElementById('submitBtn');
  const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='groqReviewBtn';btn.textContent='İzahlı Nəticə';submit.after(btn);
  const result=document.createElement('pre');result.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;display:none';document.getElementById('output').after(result);
- const reviews=new Map(), pending=new Set();let shown=selected;
- function refresh(){const id=selected;if(id!==shown)shown=id;btn.disabled=pending.has(id);result.style.display=reviews.has(id)?'block':'none';result.textContent=reviews.get(id)||'';}
+ const reviews=new Map(), pending=new Set();
+ const key=(id,code,language)=>JSON.stringify([user?.id||'',id,language,code]);
+ const current=()=>key(selected,document.getElementById('code').value,document.getElementById('language').value);
+ function refresh(){const k=current();btn.disabled=pending.has(k);result.style.display=reviews.has(k)?'block':'none';result.textContent=reviews.get(k)||'';}
  setInterval(refresh,100);
  btn.onclick=async()=>{
- const id=selected,p=problems.find(x=>x.id===id),code=document.getElementById('code').value,language=document.getElementById('language').value;
- const show=(message)=>{reviews.set(id,message);refresh()};
+ const id=selected,p=problems.find(x=>x.id===id),code=document.getElementById('code').value,language=document.getElementById('language').value,k=key(id,code,language);
+ const show=message=>{reviews.set(k,message);refresh()};
  if(!p||!code.trim()){show('Əvvəlcə məsələ seç və kod yaz.');return;}
  if(!sb){show('Supabase bağlantısı yoxdur.');return;}
  const {data:{session}}=await sb.auth.getSession();
  if(!session){show('Əvvəlcə hesabına daxil ol.');return;}
- if(!confirm('Məsələ və kod rəy üçün Groq xidmətinə göndəriləcək. Davam edilsin?'))return;
- pending.add(id);show('Nəticə hazırlanır...');
- try{const {data,error}=await sb.functions.invoke('groq-ai',{body:{problem:{title:loc(p.title),description:loc(p.description)},code,language}});
+ if(!confirm('Məsələnin şərti və kod rəy üçün Groq xidmətinə göndəriləcək. Davam edilsin?'))return;
+ if(pending.has(k))return;
+ pending.add(k);show('Nəticə hazırlanır...');
+ try{
+ const {data,error}=await sb.functions.invoke('groq-ai',{body:{problem:{title:loc(p.title),description:loc(p.description),level:p.level,points:p.points,sample_in:p.sample_in||'',sample_out:p.sample_out||''},code,language}});
  if(error){let msg=error.message;try{msg=(await error.context.json()).error||msg}catch{}throw new Error(msg)}
  show(data?.review||data?.result||data?.error||'Rəy yoxdur.');
- }catch(e){show('Xəta: '+e.message)}finally{pending.delete(id);refresh()}
+ }catch(e){show('Xəta: '+e.message)}finally{pending.delete(k);refresh()}
  };refresh();
 })();
 </script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const nav=document.createElement('button');nav.className='btn';nav.textContent='⚔ Duel';nav.type='button';$('theme').before(nav);
+const modal=document.createElement('div');modal.className='modal';modal.innerHTML='<div class="modalbox" style="max-width:480px"><h2>⚔ Proqramlaşdırma dueli</h2><p>Seçilmiş məsələ üzrə iki nəfərlik yarış. İlk düzgün göndəriş qalib gəlir.</p><p id="duelProblem"></p><button class="btn primary" id="duelCreate">Otaq yarat</button><hr><input id="duelCode" placeholder="Otaq kodu" style="width:100%;padding:10px"><button class="btn" id="duelJoin">Qoşul</button><p id="duelStatus" style="white-space:pre-wrap"></p><div class="modal-actions"><button class="btn" id="duelOpen">Məsələni aç</button><button class="btn" id="duelClose">Bağla</button></div></div>';document.body.append(modal);
+let room=null,timer=null,owner=null;const status=s=>$('duelStatus').textContent=s;
+function stop(){clearInterval(timer);timer=null;room=null;owner=null;}
+function draw(r){room=r;owner=user?.id;$('duelCode').value=r.code;const p=problems.find(x=>x.id==r.problem_id);$('duelProblem').textContent='Məsələ: '+(p?loc(p.title):r.problem_id);$('duelOpen').disabled=!r.started_at;
+status('Otaq kodu: '+r.code+'\n'+(r.winner?(r.winner===user.id?'🏆 Qalib sən oldun!':'Rəqib qalib oldu.') :r.started_at?'Duel başladı! Məsələni aç və kodu göndər.':'Rəqib gözlənilir. Kodu ona göndər.'));}
+async function call(action,code,problem){if(!sb||!user){status('Əvvəlcə hesaba daxil ol.');return null}const {data,error}=await sb.rpc('duel_action',{p_action:action,p_code:code||null,p_problem:problem||null});if(error){status(error.message+'\nDuel üçün SQL quraşdırılması tələb olunur.');return null}return data;}
+function watch(r){stop();draw(r);if(r.winner)return;timer=setInterval(async()=>{if(!user||user.id!==owner){stop();return}const code=room?.code;if(!code)return;const v=await call('status',code);if(v&&room?.code===code){draw(v);if(v.winner){clearInterval(timer);timer=null}}},4000);}
+nav.onclick=()=>{if(!user){openAuth('login');return}modal.classList.add('show');if(room)draw(room);else{const p=problems.find(x=>x.id===selected);$('duelProblem').textContent=p?'Seçilmiş məsələ: '+loc(p.title):'Əvvəlcə məşq bölməsində məsələ seç.';$('duelOpen').disabled=true;status('')}};
+$('duelCreate').onclick=async()=>{if(room){status('Əvvəlcə mövcud duelin bitməsini gözlə.');return}if(selected==null){status('Əvvəlcə məsələ seç.');return}const r=await call('create',null,selected);if(r)watch(r)};
+$('duelJoin').onclick=async()=>{if(room){status('Artıq otaqdasan.');return}const r=await call('join',$('duelCode').value.trim());if(r)watch(r)};
+$('duelOpen').onclick=()=>{if(!room)return;const p=problems.find(x=>x.id==room.problem_id);if(!p){status('Məsələ yüklənməyib.');return}activeContest=null;selectProblem(p.id);location.hash='practice';modal.classList.remove('show')};
+$('duelClose').onclick=()=>{modal.classList.remove('show');if(room?.winner)stop()};
+})();
+</script>
+
 </body></html>
