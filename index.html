@@ -57,7 +57,12 @@ h1 span{display:block}
 }
 @media (max-width: 600px){.top .actions{width:100%;order:2}.top .nav{gap:6px}.top .actions .btn{padding:6px 8px}.top .brand{order:0}.top .mobile-menu{order:1}}
 </style>
-</head>
+<style>
+#communityHome .grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;gap:10px!important;align-items:stretch!important}
+#communityHome .grid .btn{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:48px!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;margin:0!important}
+#cpCommunity .cp-tabs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+#cpCommunity .cp-tabs .btn{width:100%;height:44px;min-width:0;display:flex;align-items:center;justify-content:center}
+</style></head>
 <body>
 <header class="top"><div class="wrap nav">
   <div class="brand"><img class="brandmark" src="logo.png?v=2" alt=""><span>Code<span style="color:#8f3fff">Peak</span></span></div>
@@ -128,7 +133,7 @@ int main() {
 #hub .hubgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}#hub .hubcard{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#hub .hubcard h3{margin:0 0 8px}#hub progress{width:100%;height:12px;accent-color:var(--accent)}#hub button{margin:4px 4px 4px 0}#hub details{margin:8px 0}#hub .bar{height:12px;background:var(--accent);border-radius:5px;min-width:0}#hub .chartrow{display:grid;grid-template-columns:80px 1fr 30px;gap:8px;align-items:center;font-size:12px;margin:6px 0}#hub .muted{color:var(--muted)}#hub .lesson{white-space:pre-wrap}#hub .notice{border-bottom:1px solid var(--line);padding:8px 0}#hub .tag{display:inline-block}#hub select{max-width:100%}
 </style>
 <section class="section" id="hub"><div class="section-head"><div><h2 id="hubTitle">Məşq mərkəzi</h2><p class="sub" id="hubSub"></p></div></div><div class="hubgrid" id="hubGrid"></div></section>
-<section class="section" id="board"><div class="card"><h2 data-i="board">Reytinq</h2><div id="boardList" class="sub"></div></div></section>
+
 <section class="section" id="groups"><div class="section-head"><div><h2 id="grTitle"></h2><p class="sub" id="grSub"></p></div></div>
 <p class="sub" id="grLogin"></p>
 <div id="grBody"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
@@ -280,7 +285,7 @@ function updateUser(){document.getElementById("loginBtn").classList.toggle("hidd
 function openAuth(mode){authMode=mode;document.getElementById("forgot").classList.toggle("hidden",mode!=="login");document.getElementById("authTitle").textContent=mode==="signup"?tr("signup"):tr("login");document.getElementById("authName").parentElement.classList.toggle("hidden",mode!=="signup");document.getElementById("authModal").classList.add("show")}
 document.getElementById("loginBtn").onclick=()=>openAuth("login");document.getElementById("signupBtn").onclick=()=>openAuth("signup");document.getElementById("closeAuth").onclick=()=>document.getElementById("authModal").classList.remove("show");
 async function loadAnns(){if(!sb)return;const {data}=await sb.from("announcements").select("id,title,body").order("created_at",{ascending:false});if(data){anns=data;renderAnnouncements()}}
-async function loadBoard(){if(!sb)return;const {data,error}=await sb.from("leaderboard").select("name,score,user_id").order("score",{ascending:false}).order("last_at").limit(10);
+async function loadBoard(){if(!sb||!document.getElementById("boardList"))return;const {data,error}=await sb.from("leaderboard").select("name,score,user_id").order("score",{ascending:false}).order("last_at").limit(10);
  document.getElementById("boardList").innerHTML=error?"—":data.map((x,i)=>`<div>${i+1}. <button type="button" class="userlink" data-uid="${esc(x.user_id)}">${esc(x.name)}</button> · <strong>${+x.score}</strong></div>`).join("")||"—"}
 // Account-scoped persistence for locally judged problems.
 async function syncLocalProgress(id){
