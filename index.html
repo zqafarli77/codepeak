@@ -254,7 +254,7 @@ function renderProblems(){const list=$("problemList"),items=shown();
  list.innerHTML=filtered.slice(0,10).map(({p,i})=>`<button class="problem ${p.id===selected?'active':''}" data-p="${+p.id}"><strong>${solved.includes(p.id)?"✓ ":""}${i+1}. ${esc(loc(p.title))}</strong><small>${esc(p.level)} · ${+p.points} points</small></button>`).join("")||"—";
  const sum=a=>a.reduce((t,p)=>t+p.points,0);
  $("score").textContent=tr("score")+": "+sum(problems.filter(p=>solved.includes(p.id)))+" / "+sum(problems);
- if(problems.length)$("problemCount").textContent=problems.length>=500?"26+":String(problems.length);
+ if(problems.length)$("problemCount").textContent=problems.length>=500?"500+":String(problems.length);
  list.querySelectorAll("button").forEach(b=>b.onclick=()=>selectProblem(+b.dataset.p));
  $("moreProblems").classList.toggle("hidden",filtered.length<=10);
  const cur=problems.find(p=>p.id===selected);showDaily();loadNotes();$("problemTitle").textContent=cur?loc(cur.title):"—";$("problemDesc").textContent=cur?loc(cur.description):"";
@@ -534,7 +534,7 @@ $("addProblem").onclick=async()=>{
  if(error){toast(error.message);return}
  const r=await sb.from("problem_tests").insert(tests.map(([a,b])=>({problem_id:data.id,input:un(a),expected:un(b)})));
  if(r.error){await sb.from("problems").delete().eq("id",data.id);toast(r.error.message);return}
- ["pTitle","pDesc","pTests"].forEach(i=>$(i).value="");await loadData();toast("Məsələ əlavə edildi.")};
+ ["pTitle","pDesc","pTests"].forEach(i=>$(i).value="");$("pHidden").checked=false;await loadData();toast("Məsələ əlavə edildi.")};
 $("delProblem").onclick=async()=>{const cur=problems.find(p=>p.id===selected);if(cur?.id<0){toast("Hazır lokal məsələ silinə bilməz.");return}if(!cur||!confirm(loc(cur.title)+" silinsin?"))return;
  const {error}=await sb.from("problems").delete().eq("id",cur.id);if(error){toast(error.message);return}await loadData();await loadBoard()};
 $("addContest").onclick=async()=>{const title=$("cTitle").value.trim(),a=new Date($("cStart").value),b=new Date($("cEnd").value),ids=[...$("cProblems").querySelectorAll("input:checked")].map(i=>+i.value);
@@ -694,7 +694,7 @@ $('language').addEventListener('change',refreshSnippets);const langHub=$('lang')
 </script><style>.pg-off{display:none!important}.brand{cursor:pointer}section{scroll-margin-top:90px}#compiler #cIn{min-height:80px;background:var(--bg);color:var(--text);border:1px solid var(--line)}</style>
 <script>
 (()=>{
-const pages={home:'.hero,.stats,#announcements,#contests,#about',announcements:'#announcements,#adminTasks',contests:'#contests,#board',practice:'#practice',compiler:'#compiler',hub:'#hub',profile:'#profile',groups:'#groups',guide:'#tkGuide',about:'#about'};
+const pages={ranking:'#cpCommunity',home:'.hero,.stats,#communityHome,#announcements,#contests,#about',announcements:'#announcements,#adminTasks',contests:'#contests',practice:'#practice',compiler:'#compiler',hub:'#hub',profile:'#profile',groups:'#groups',guide:'#tkGuide',about:'#about'};
 const all=[...document.querySelectorAll(Object.values(pages).join(','))];
 let cur;
 function show(name){if(!pages[name])name='home';all.forEach(e=>e.classList.toggle('pg-off',!e.matches(pages[name])));if(name!==cur){cur=name;scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0))}}
@@ -1297,7 +1297,7 @@ document.getElementById("lang").addEventListener("change",()=>setTimeout(draw));
 (()=>{
 const $=id=>document.getElementById(id);
 const nav=document.createElement('button');nav.className='btn';nav.textContent='⚔ Duel';nav.type='button';$('theme').before(nav);
-const modal=document.createElement('div');modal.id='duelModal';modal.className='modal';modal.innerHTML=`<div class="modalbox" style="max-width:500px"><h2>⚔ Duel</h2><label>Məsələ</label><select id="dp"></select><label>İstifadəçi axtar</label><input id="duSearch" placeholder="Adını yaz..." autocomplete="off"><div id="duResults"></div><p id="duChosen"></p><button class="btn primary" id="di">Dəvət et</button><p id="ds"></p><button class="btn" id="dc">Bağla</button></div>`;document.body.append(modal);
+const modal=document.createElement('div');modal.id='duelModal';modal.className='section pg-off';modal.innerHTML=`<div class="modalbox" style="max-width:500px"><h2>⚔ Duel</h2><label>Məsələ</label><select id="dp"></select><label>İstifadəçi axtar</label><input id="duSearch" placeholder="Adını yaz..." autocomplete="off"><div id="duResults"></div><p id="duChosen"></p><button class="btn primary" id="di">Dəvət et</button><p id="ds"></p><button class="btn" id="dc">Bağla</button></div>`;document.body.append(modal);
 const notice=document.createElement('div');notice.id='duelNotice';document.body.append(notice);
 const bar=document.createElement('div');bar.id='duelBar';$('practice').prepend(bar);
 let room=null,owner=null,busy=false,seen=new Set(),users=[],chosen=null,ending=false,counting=false;
@@ -1323,13 +1323,14 @@ setInterval(poll,2500);poll();
 </script>
 
 <style>
-#cpCommunity .modalbox{max-width:760px;width:94%;max-height:85vh;overflow:auto}#cpCommunity .cp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#cpCommunity .cp-line{padding:10px;border-bottom:1px solid var(--border,#8885);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#cpCommunity .cp-line img{width:36px;height:36px;object-fit:cover;border-radius:50%}#cpCommunity textarea{width:100%;min-height:70px;color:inherit;background:transparent;border:1px solid #8888;border-radius:8px;padding:8px}#cpCommunity .cp-muted{opacity:.75;font-size:.9em}#cpCommunity .cp-tab-active{outline:2px solid #8b5cf6}#cpCommentArea{margin-top:16px}#cpCommentArea textarea{width:100%;min-height:65px;background:transparent;color:inherit;border:1px solid #8888;border-radius:8px;padding:8px}
+#cpCommunity .modalbox{max-width:760px;width:94%;max-height:85vh;overflow:auto}#cpCommunity .cp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#cpCommunity .cp-line{padding:10px;border-bottom:1px solid var(--border,#8885);display:flex;gap:10px;align-items:center;flex-wrap:nowrap}#cpCommunity .cp-pos{min-width:3em;font-variant-numeric:tabular-nums;text-align:right}#cpCommunity .cp-score{margin-left:auto}#cpCommunity .cp-tabs .btn{min-width:130px;height:44px;justify-content:center}#cpCommunity .modalbox{margin:0 auto}#cpCommunity .cp-line img{flex-shrink:0}#cpCommunity .cp-line img{width:36px;height:36px;object-fit:cover;border-radius:50%}#cpCommunity textarea{width:100%;min-height:70px;color:inherit;background:transparent;border:1px solid #8888;border-radius:8px;padding:8px}#cpCommunity .cp-muted{opacity:.75;font-size:.9em}#cpCommunity .cp-tab-active{outline:2px solid #8b5cf6}#cpCommentArea{margin-top:16px}#cpCommentArea textarea{width:100%;min-height:65px;background:transparent;color:inherit;border:1px solid #8888;border-radius:8px;padding:8px}
 </style>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const modal=document.createElement('div');modal.id='cpCommunity';modal.className='modal';modal.innerHTML=`<div class="modalbox"><div style="display:flex;justify-content:space-between;align-items:center"><h2>🏆 CodePeak</h2><button class="btn" id="cpClose">Bağla</button></div><div class="cp-tabs" id="cpTabs"></div><div id="cpContent"></div></div>`;document.body.append(modal);
-const nav=document.createElement('button');nav.className='btn';nav.type='button';nav.textContent='🏆 Reytinq';$('theme').before(nav);
+const modal=document.createElement('div');modal.id='cpCommunity';modal.className='section pg-off';modal.innerHTML=`<div class="modalbox"><div style="display:flex;justify-content:space-between;align-items:center"><h2>🏆 CodePeak</h2><button class="btn" id="cpClose">Bağla</button></div><div class="cp-tabs" id="cpTabs"></div><div id="cpContent"></div></div>`;document.querySelector('main').append(modal);
+const routeRank=()=>modal.classList.toggle('pg-off',location.hash!=='#ranking');addEventListener('hashchange',routeRank);routeRank();
+const nav=document.createElement('a');nav.className='btn';nav.href='#ranking';nav.textContent='🏆 Reytinq';nav.style.textDecoration='none';document.querySelector('#communityHome .grid').append(nav);
 let tab='all',seq=0;const labels={all:'Ümumi',week:'Həftəlik',month:'Aylıq',mine:'Profilim',duels:'Duel tarixçəsi'};
 const rank=x=>x>=5000?'Diamond':x>=3000?'Platinum':x>=1500?'Gold':x>=500?'Silver':'Bronze';
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -1341,10 +1342,10 @@ if(tab==='duels'){if(!user){out.replaceChildren(el('p','Hesaba daxil ol.'));retu
 const data=await rpc('cp_board',{p_period:tab==='mine'?'all':tab});if(n!==seq)return;out.replaceChildren();
 if(tab==='mine'){if(!user){out.append(el('p','Hesaba daxil ol.'));return}const me=data.find(x=>x.id===user.id);if(!me){out.append(el('p','Profil ilk 100-lükdə deyil.'));return}out.append(el('h3',`${rank(me.xp)} · ${me.xp} XP`));line(out,`Həll: ${me.solved} · Bitmiş duel: ${me.duels}`);const badges=[['İlk məsələ',me.solved>=1],['10 məsələ',me.solved>=10],['İlk duel',me.duels>=1]];for(const [s,ok] of badges)line(out,(ok?'✓ ':'○ ')+s);return}
 out.append(el('h3',labels[tab]+' reytinq'));out.append(el('p','Hər fərqli qəbul edilmiş məsələyə 100 XP. Dövr ilk qəbul tarixinə görə hesablanır.','cp-muted'));
-(data||[]).forEach((p,i)=>{const r=line(out,'');if(p.avatar_url){const img=el('img');img.src=p.avatar_url;img.alt='';r.append(img)}r.append(el('strong',`${i+1}. ${p.name||'İstifadəçi'}`),el('span',`${rank(p.xp)} · ${p.xp} XP · ${p.solved} məsələ`))});if(!data?.length)out.append(el('p','Nəticə yoxdur.'));
+(data||[]).forEach((p,i)=>{const r=line(out,'');const img=el('img');img.src=p.avatar_url||defaultAvatar;img.alt='';img.onerror=()=>{img.onerror=null;img.src=defaultAvatar};r.append(el('span',String(i+1)+'.','cp-pos'),img,el('strong',p.name||'İstifadəçi'),el('span',`${rank(p.xp)} · ${p.xp} XP · ${p.solved} məsələ`,'cp-score'))});if(!data?.length)out.append(el('p','Nəticə yoxdur.'));
 }catch(e){if(n===seq)out.replaceChildren(el('p',e.message||'Xəta baş verdi.'))}}
-document.querySelectorAll('[data-cp-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.cpTab;modal.classList.add('show');render()});
-nav.onclick=()=>{tab='all';modal.classList.add('show');render()};$('cpClose').onclick=()=>{modal.classList.remove('show');seq++};
+document.querySelectorAll('[data-cp-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.cpTab;location.hash='ranking';render()});
+nav.onclick=()=>{tab='all';location.hash='ranking';render()};$('cpClose').onclick=()=>{location.hash='home';seq++};addEventListener('hashchange',()=>{if(location.hash==='#ranking')render()});if(location.hash==='#ranking')render();
 const area=document.createElement('div');area.id='cpCommentArea';const editor=document.querySelector('#practice .editor');if(editor)editor.append(area);
 let last=null,commentSeq=0;
 async function comments(pid){const n=++commentSeq;area.replaceChildren(el('h3','Məsələ şərhləri'));if(!pid||pid<0){area.append(el('p','Şərhlər serverdə olan məsələlər üçün açıqdır.'));return}const list=el('div');area.append(list);if(user){const input=el('textarea');input.placeholder='Şərh yaz (maksimum 1000 simvol)';input.maxLength=1000;const b=el('button','Göndər','btn primary');b.onclick=async()=>{if(!input.value.trim())return;b.disabled=true;try{await rpc('cp_comment_add',{p_problem:pid,p_body:input.value});await comments(pid)}catch(e){list.prepend(el('p',e.message))}finally{b.disabled=false}};area.append(input,b)}
