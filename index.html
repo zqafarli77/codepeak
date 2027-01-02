@@ -1388,4 +1388,21 @@ $('dc').addEventListener('click',stop);$('dp').addEventListener('change',stop);s
 })();
 </script>
 
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), b=document.createElement('button'), out=document.createElement('pre');
+ b.type='button';b.className='btn';b.textContent='İpucu';
+ out.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;display:none;padding:12px';
+ $('groqReviewBtn').after(b);b.after(out);
+ const cache=new Map(),busy=new Set();
+ const k=()=>JSON.stringify([user?.id||'',selected]);
+ function draw(){const key=k(),a=cache.get(key)||[];b.disabled=busy.has(key);b.textContent=a.length>=3?'İpucları':`İpucu (${a.length}/3)`;out.style.display=a.length?'block':'none';out.textContent=a.map((v,i)=>`${i+1}. ${v}`).join('\n\n');}
+ b.onclick=async()=>{const key=k(),p=problems.find(x=>x.id===selected),a=cache.get(key)||[];
+ if(a.length>=3){draw();return} if(!p){alert('Əvvəlcə məsələ seç.');return}if(!sb){alert('Supabase bağlantısı yoxdur.');return}
+ const {data:{session}}=await sb.auth.getSession();if(!session){alert('Əvvəlcə hesabına daxil ol.');return}
+ if(!confirm('Məsələnin şərti ipucu üçün Groq xidmətinə göndərilsin?'))return;
+ busy.add(key);draw();try{const {data,error}=await sb.functions.invoke('groq-ai',{body:{action:'hint',level:a.length+1,problem:{title:loc(p.title),description:loc(p.description)}}});if(error||!data?.hint)throw new Error(data?.error||error?.message||'İpucu alınmadı');cache.set(key,[...a,data.hint]);}catch(e){alert('Xəta: '+e.message)}finally{busy.delete(key);draw()}};
+ setInterval(draw,250);draw();
+})();
+</script>
 </body></html>
