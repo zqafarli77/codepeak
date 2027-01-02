@@ -1352,7 +1352,7 @@ document.getElementById("lang").addEventListener("change",()=>setTimeout(draw));
 (()=>{
 const $=id=>document.getElementById(id);
 const nav=document.createElement('button');nav.className='btn';nav.textContent='⚔ Duel';nav.type='button';$('theme').before(nav);
-const modal=document.createElement('div');modal.id='duelModal';modal.className='section pg-off';modal.innerHTML=`<div class="modalbox" style="max-width:500px"><h2>⚔ Duel</h2><label>Məsələ</label><select id="dp"></select><label>İstifadəçi axtar</label><input id="duSearch" placeholder="Adını yaz..." autocomplete="off"><div id="duResults"></div><p id="duChosen"></p><button class="btn primary" id="di">Dəvət et</button><p id="ds"></p><button class="btn" id="dc">Bağla</button></div>`;document.body.append(modal);
+const modal=document.createElement('div');modal.id='duelModal';modal.className='modal';modal.innerHTML=`<div class="modalbox" style="max-width:500px"><h2>⚔ Duel</h2><label>Məsələ</label><select id="dp"></select><label>İstifadəçi axtar</label><input id="duSearch" placeholder="Adını yaz..." autocomplete="off"><div id="duResults"></div><p id="duChosen"></p><button class="btn primary" id="di">Dəvət et</button><p id="ds"></p><button class="btn" id="dc">Bağla</button></div>`;document.body.append(modal);
 const notice=document.createElement('div');notice.id='duelNotice';document.body.append(notice);
 const bar=document.createElement('div');bar.id='duelBar';$('practice').prepend(bar);
 let room=null,owner=null,busy=false,seen=new Set(),users=[],chosen=null,ending=false,counting=false;
