@@ -547,7 +547,7 @@ $("genProblem").onclick=async()=>{
  $("pIn").value=p.sample_in||'';$("pOut").value=p.sample_out||'';
  const enc=v=>String(v).replace(/\n/g,'\\n');
  $("pTests").value=p.tests.map(t=>enc(t.input)+' => '+enc(t.expected)).join('\n');
- status.textContent='Hazırdır. Şərti və testləri yoxla, sonra məsələni əlavə et.';
+ status.textContent=L('Hazırdır. Şərti və testləri yoxla, sonra məsələni əlavə et.','Ready. Check the statement and tests, then add the problem.','Готово. Проверьте условие и тесты, затем добавьте задачу.');
  }catch(e){status.textContent='Xəta: '+e.message}finally{btn.disabled=false}
 };
 $("addProblem").onclick=async()=>{
@@ -628,7 +628,7 @@ $("adminSave").onclick=async()=>{if(!user?.admin||!sb)return;const id=+$("adminP
 $("adminDelete").onclick=async()=>{if(!user?.admin||!sb)return;const id=+$("adminProblemSelect").value;if(!id||!confirm("Məsələ silinsin?"))return;
  const {data,error}=await sb.from("problems").delete().eq("id",id).select("id");if(error||!data?.length){toast(error?.message||"Silinmədi.");return}await loadData();adminList();toast("Məsələ silindi.");};
 document.querySelectorAll("[data-adminjump]").forEach(b=>b.onclick=()=>$(b.dataset.adminjump)?.scrollIntoView({behavior:"smooth"}));
-$("adminStatsBtn").onclick=()=>{$("adminOverview").textContent=`Yüklənmiş məsələlər: ${problems.length}\nYarışlar: ${contests.length}\nElanlar: ${anns.length}`;};
+$("adminStatsBtn").onclick=()=>{$("adminOverview").textContent=`${L("Yüklənmiş məsələlər","Loaded problems","Загруженные задачи")}: ${problems.length}\n${L("Yarışlar","Contests","Соревнования")}: ${contests.length}\n${L("Elanlar","Announcements","Объявления")}: ${anns.length}`;};
 $("adminUsersBtn").onclick=async()=>{if(!user?.admin||!sb)return;const {data,error}=await sb.from("profiles").select("name,is_admin").limit(200);$("adminOverview").textContent=error?error.message:(data||[]).map(x=>`${x.name||"—"}${x.is_admin?" (admin)":""}`).join("\n")||"Görünən profil yoxdur.";};
 const adminRefresh=()=>{if(user?.admin)adminList()};
 
@@ -778,7 +778,7 @@ function drawHistory(){let box=document.getElementById("myRuns");
  const list=readHistory().filter(x=>user&&x.uid===user.id&&x.id===selected).slice(0,5);box.replaceChildren();if(!list.length)return;
  const t=document.createElement("h4");t.textContent="Göndərişlərim";box.append(t);
  for(const x of list){const b=document.createElement("button"),a=document.createElement("span"),r=document.createElement("b");b.type="button";b.className="btn";
-  a.textContent=new Date(x.at).toLocaleString("az")+" · "+(x.lang==="python"?"Python":"C++");r.textContent=x.k+"/"+x.total;r.className=x.k===x.total?"ok":"no";
+  a.textContent=new Date(x.at).toLocaleString(lang)+" · "+(x.lang==="python"?"Python":"C++");r.textContent=x.k+"/"+x.total;r.className=x.k===x.total?"ok":"no";
   b.title="Koda bax";b.onclick=()=>openRunCode(x);
   b.append(a,r);box.append(b)}}
 new MutationObserver(drawHistory).observe(document.getElementById("problemTitle"),{childList:true,characterData:true,subtree:true});drawHistory();
@@ -811,7 +811,7 @@ let seq=0;const cloud=async()=>{const id=selected,my=++seq;if(!sb||!user||id===n
  const r=await sb.from("submissions").select("language,accepted,status,created_at").eq("user_id",user.id).eq("problem_id",id).order("created_at",{ascending:false}).limit(5);
  if(my!==seq||id!==selected||!r.data?.length)return;
  const box=$("myRuns"),h=document.createElement("h4");h.textContent="Göndərişlərim";box.replaceChildren(h);
- for(const x of r.data){const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=new Date(x.created_at).toLocaleString("az")+" · "+x.status;
+ for(const x of r.data){const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=new Date(x.created_at).toLocaleString(lang)+" · "+x.status;
   b.onclick=async()=>{const q=await sb.from("codes").select("code").eq("problem_id",id).eq("language",x.language).lte("created_at",x.created_at).order("created_at",{ascending:false}).limit(1);
    openRunCode({lang:x.language,k:x.status,total:"",code:q.data?.[0]?.code??"Kod tapılmadı."})};box.append(b)}};
 new MutationObserver(cloud).observe($("problemTitle"),{childList:true,characterData:true,subtree:true});
@@ -1320,28 +1320,28 @@ document.getElementById("lang").addEventListener("change",()=>setTimeout(draw));
 <script>
 (()=>{
  const submit=document.getElementById('submitBtn');
- const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='groqReviewBtn';btn.textContent='İzahlı Nəticə';submit.after(btn);
+ const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='groqReviewBtn';btn.textContent=lang==='en'?'Detailed review':lang==='ru'?'Подробный разбор':'İzahlı Nəticə';submit.after(btn);
  const result=document.createElement('pre');result.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;display:none';document.getElementById('output').after(result);
  const reviews=new Map(), pending=new Set();
- const key=(id,code,language)=>JSON.stringify([user?.id||'',id,language,code]);
+ const key=(id,code,language)=>JSON.stringify([user?.id||'',id,language,code,lang]);
  const current=()=>key(selected,document.getElementById('code').value,document.getElementById('language').value);
- function refresh(){const k=current();btn.disabled=pending.has(k);result.style.display=reviews.has(k)?'block':'none';result.textContent=reviews.get(k)||'';}
+ function refresh(){btn.textContent=lang==='en'?'Detailed review':lang==='ru'?'Подробный разбор':'İzahlı Nəticə';const k=current();btn.disabled=pending.has(k);result.style.display=reviews.has(k)?'block':'none';result.textContent=reviews.get(k)||'';}
  setInterval(refresh,100);
  btn.onclick=async()=>{
  const id=selected,p=problems.find(x=>x.id===id),code=document.getElementById('code').value,language=document.getElementById('language').value,k=key(id,code,language);
  const show=message=>{reviews.set(k,message);refresh()};
- if(!p||!code.trim()){show('Əvvəlcə məsələ seç və kod yaz.');return;}
- if(!sb){show('Supabase bağlantısı yoxdur.');return;}
+ if(!p||!code.trim()){show(L('Əvvəlcə məsələ seç və kod yaz.','Select a problem and enter code first.','Сначала выберите задачу и напишите код.'));return;}
+ if(!sb){show(L('Supabase bağlantısı yoxdur.','No Supabase connection.','Нет подключения к Supabase.'));return;}
  const {data:{session}}=await sb.auth.getSession();
- if(!session){show('Əvvəlcə hesabına daxil ol.');return;}
- if(!confirm('Məsələnin şərti və kod rəy üçün Groq xidmətinə göndəriləcək. Davam edilsin?'))return;
+ if(!session){show(L('Əvvəlcə hesabına daxil ol.','Log in first.','Сначала войдите в аккаунт.'));return;}
+ if(!confirm(L('Məsələnin şərti və kod rəy üçün Groq xidmətinə göndəriləcək. Davam edilsin?','The problem and code will be sent to Groq for review. Continue?','Условие и код будут отправлены в Groq для проверки. Продолжить?')))return;
  if(pending.has(k))return;
- pending.add(k);show('Nəticə hazırlanır...');
+ pending.add(k);show(L('Nəticə hazırlanır...','Preparing review...','Готовим разбор...'));
  try{
- const {data,error}=await sb.functions.invoke('groq-ai',{body:{problem:{title:loc(p.title),description:loc(p.description),level:p.level,points:p.points,sample_in:p.sample_in||'',sample_out:p.sample_out||''},code,language}});
+ const {data,error}=await sb.functions.invoke('groq-ai',{body:{problem:{title:loc(p.title),description:loc(p.description),level:p.level,points:p.points,sample_in:p.sample_in||'',sample_out:p.sample_out||''},code,language,uiLanguage:lang}});
  if(error){let msg=error.message;try{msg=(await error.context.json()).error||msg}catch{}throw new Error(msg)}
- show(data?.review||data?.result||data?.error||'Rəy yoxdur.');
- }catch(e){show('Xəta: '+e.message)}finally{pending.delete(k);refresh()}
+ show(data?.review||data?.result||data?.error||L('Rəy yoxdur.','No review available.','Разбор отсутствует.'));
+ }catch(e){show(L('Xəta: ','Error: ','Ошибка: ')+e.message)}finally{pending.delete(k);refresh()}
  };refresh();
 })();
 </script>
@@ -1436,4 +1436,58 @@ $('dc').addEventListener('click',stop);$('dp').addEventListener('change',stop);s
  setInterval(draw,250);draw();
 })();
 </script>
+<script>
+function L(az,en,ru){return lang==='en'?en:lang==='ru'?ru:az}
+(()=>{
+const dict={
+'Admin paneli':['Admin panel','Панель администратора'],
+'Məsələləri, yarışları və elanları buradan idarə et.':['Manage problems, contests and announcements here.','Управляйте задачами, соревнованиями и объявлениями здесь.'],
+'Məsələlər':['Problems','Задачи'],'Yarışlar':['Contests','Соревнования'],'Elanlar':['Announcements','Объявления'],'Statistika':['Statistics','Статистика'],'İstifadəçilər':['Users','Пользователи'],
+'Məsələ idarəetməsi':['Problem management','Управление задачами'],'Axtarış':['Search','Поиск'],'Başlıq':['Title','Название'],'Şərt':['Statement','Условие'],'Mövzu':['Topic','Тема'],'Səviyyə':['Level','Уровень'],'Bal':['Points','Баллы'],'Nümunə giriş':['Sample input','Пример ввода'],'Nümunə çıxış':['Sample output','Пример вывода'],'Yarış üçün gizli':['Hidden for contest','Скрыто для соревнования'],'Dəyişiklikləri saxla':['Save changes','Сохранить изменения'],'Məsələni sil':['Delete problem','Удалить задачу'],
+'Lokal məsələ: burada baxmaq mümkündür, amma dəyişiklik və silmə serverə yazılmır.':['Local problem: viewing is available, but changes and deletion are not saved to the server.','Локальная задача: просмотр доступен, изменения и удаление не сохраняются на сервере.'],
+'Yeni məsələ və yarış':['New problem and contest','Новая задача и соревнование'],'Yeni məsələ':['New problem','Новая задача'],'✨ Aİ ilə yarat':['✨ Generate with AI','✨ Создать с ИИ'],
+'Mövzu və çətinliyi seç, sonra düyməyə bas. Mövzu boş olsa təsadüfi seçilir.':['Choose a topic and difficulty, then press the button. Leave the topic blank for a random one.','Выберите тему и сложность, затем нажмите кнопку. Пустая тема выбирается случайно.'],
+'Çətinlik':['Difficulty','Сложность'],'Testlər: hər sətirdə giriş => cavab (yeni sətir üçün \\n)':['Tests: input => output per line (use \\n for a newline)','Тесты: ввод => ответ в каждой строке (\\n для переноса строки)'],
+'Yeni məsələ hamıya açıq yayımlanır.':['New problems are published publicly.','Новая задача публикуется для всех.'],'Məsələni əlavə et':['Add problem','Добавить задачу'],'Seçilmiş məsələni sil':['Delete selected problem','Удалить выбранную задачу'],'Seçilmişin mövzu və nümunəsini yenilə':['Update selected topic and sample','Обновить тему и пример выбранной задачи'],'İpucu və izahı saxla':['Save hint and explanation','Сохранить подсказку и разбор'],
+'Yeni yarış':['New contest','Новое соревнование'],'Ad':['Name','Имя'],'Başlama vaxtı':['Start time','Время начала'],'Bitmə vaxtı':['End time','Время окончания'],'Yarışı yarat':['Create contest','Создать соревнование'],
+'Profili redaktə et':['Edit profile','Редактировать профиль'],'Haqqımda':['About me','Обо мне'],'Profil şəkli':['Profile picture','Фото профиля'],'Şəkli sil':['Remove picture','Удалить фото'],'Yadda saxla':['Save','Сохранить'],'Ləğv et':['Cancel','Отмена'],'Email':['Email','Эл. почта'],'Şifrə':['Password','Пароль'],'Şifrəni unutdum':['Forgot password','Забыли пароль'],
+'İzahlı həll':['Explained solution','Разбор решения'],'İzahlı Nəticə':['Detailed review','Подробный разбор'],
+'Beginner':['Beginner','Начальный'],'Easy':['Easy','Лёгкий'],'Medium':['Medium','Средний'],'Hard':['Hard','Сложный'],
+'İpucu':['Hint','Подсказка'],'Nümunə giriş':['Sample input','Пример ввода'],'Nümunə çıxış':['Sample output','Пример вывода'],
+'Nömrə, başlıq və ya mövzu':['Number, title or topic','Номер, название или тема'],
+'Mövzu (məs: dövrlər)':['Topic (e.g. loops)','Тема (например, циклы)'],
+'Məsələ nömrəsi və ya başlığı ilə axtar...':['Search by problem number or title...','Поиск по номеру или названию задачи...'],
+'İpucu':['Hint','Подсказка'], 'Yüklənir...':['Loading...','Загрузка...'],
+'Məsələ hazırlanır...':['Generating problem...','Создание задачи...'],
+'Hazırdır. Şərti və testləri yoxla, sonra məsələni əlavə et.':['Ready. Check the statement and tests, then add the problem.','Готово. Проверьте условие и тесты, затем добавьте задачу.'],
+'Yalnız admin üçün.':['Admins only.','Только для администратора.'],
+'İpucu və ya izah yaz.':['Enter a hint or explanation.','Введите подсказку или разбор.'],
+'Yadda saxlanıldı.':['Saved.','Сохранено.'], 'Məsələ yeniləndi.':['Problem updated.','Задача обновлена.'], 'Məsələ silindi.':['Problem deleted.','Задача удалена.'],
+'Başlıq, şərt və düzgün bal yaz.':['Enter a title, statement and valid points.','Введите название, условие и корректные баллы.'],
+'Məsələ silinsin?':['Delete this problem?','Удалить эту задачу?'],
+'Görünən profil yoxdur.':['No visible profiles.','Нет доступных профилей.'],
+'Xəta':['Error','Ошибка']
+};
+const originals=new WeakMap();
+function translate(){
+ const root=document.body;if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ while(n=walker.nextNode()){
+  if(!n.parentElement||n.parentElement.closest('script,style,textarea,pre,code,[data-i],#problemDesc,#explText,#hintText,#profileBio,#profileName,#announcementList,#groqReviewBtn'))continue;
+  const raw=n.nodeValue,trim=raw.trim();if(!trim)continue;
+  let base=originals.get(n);if(!base||raw!==base.last){base={raw,last:raw};originals.set(n,base)}
+  const key=base.raw.trim(),v=dict[key];if(!v)continue;
+  const out=lang==='az'?key:v[lang==='en'?0:1];const next=base.raw.replace(key,out);if(n.nodeValue!==next)n.nodeValue=next;base.last=next;
+ }
+ document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(e=>{
+  if(e.dataset.ph)return;let b=originals.get(e);if(!b){b={raw:e.placeholder,last:e.placeholder};originals.set(e,b)}
+  const v=dict[b.raw];if(v)e.placeholder=lang==='az'?b.raw:v[lang==='en'?0:1];
+ });
+}
+const prev=renderLang;renderLang=function(){prev();translate()};
+let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;translate()})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+translate();
+})();
+</script>
+
 </body></html>
