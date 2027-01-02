@@ -97,7 +97,7 @@ h1 span{display:block}
 <div class="card" id="adminProblemManager" style="margin-bottom:18px"><h3>Məsələ idarəetməsi</h3><label>Axtarış <input id="adminSearch" placeholder="Nömrə, başlıq və ya mövzu"></label><select id="adminProblemSelect" style="width:100%;margin:8px 0"></select>
 <div class="field"><label>Başlıq</label><input id="adminTitle"></div><div class="field"><label>Şərt</label><textarea id="adminDesc"></textarea></div><div class="field"><label>Mövzu</label><input id="adminTopic"></div><div class="field"><label>Səviyyə</label><select id="adminLevel"><option>Beginner</option><option>Easy</option><option>Medium</option><option>Hard</option></select></div><div class="field"><label>Bal</label><input id="adminPoints" type="number" min="1"></div><div class="field"><label>Nümunə giriş</label><textarea id="adminIn"></textarea></div><div class="field"><label>Nümunə çıxış</label><textarea id="adminOut"></textarea></div><label><input type="checkbox" id="adminHidden"> Yarış üçün gizli</label><div style="margin-top:10px"><button class="btn primary" id="adminSave">Dəyişiklikləri saxla</button> <button class="btn" id="adminDelete">Məsələni sil</button></div><p id="adminLocalNote" class="sub" hidden>Lokal məsələ: burada baxmaq mümkündür, amma dəyişiklik və silmə serverə yazılmır.</p></div>
 <div id="adminContestManager"><h3>Yeni məsələ və yarış</h3></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-<div class="admin-panel"><strong>Yeni məsələ</strong>
+<div class="admin-panel"><strong>Yeni məsələ</strong><div style="margin:10px 0"><button type="button" class="btn primary" id="genProblem">✨ Aİ ilə yarat</button><small class="sub">Mövzu və çətinliyi seç, sonra düyməyə bas. Mövzu boş olsa təsadüfi seçilir.</small><p id="genStatus" role="status"></p></div>
 <div class="field"><label>Başlıq</label><input id="pTitle"></div><div class="field"><label>Şərt</label><textarea id="pDesc"></textarea></div>
 <div class="field"><label>Çətinlik</label><select id="pLevel" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"><option>Beginner</option><option selected>Easy</option><option>Medium</option><option>Hard</option></select></div>
 <div class="field"><label>Bal</label><input id="pPoints" type="number" min="1" value="150"></div>
@@ -531,6 +531,25 @@ $("contestGrid").onclick=async e=>{const b=e.target.closest("button");if(!b)retu
  if(drop){if(!confirm("Bu yarış silinsin?"))return;const {error}=await sb.from("contests").delete().eq("id",+drop);if(error){toast(error.message);return}
   if(activeContest===+drop)activeContest=null;if(boardId===+drop){boardId=null;$("contestBoard").classList.add("hidden")}await loadData()}};
 $("allProblems").onclick=()=>{activeContest=null;renderProblems();showCode()};
+$("genProblem").onclick=async()=>{
+ const btn=$("genProblem"),status=$("genStatus");
+ if(!user?.admin){toast("Yalnız admin üçün.");return}
+ if(["pTitle","pDesc","pTests","pIn","pOut"].some(id=>$(id).value.trim())&&!confirm("Hazırkı xanalar Aİ nəticəsi ilə əvəz olunsun?"))return;
+ if(!confirm("Mövzu və səviyyə Groq xidmətinə göndərilsin?"))return;
+ btn.disabled=true;status.textContent="Məsələ hazırlanır...";
+ try{
+ const {data,error}=await sb.functions.invoke('groq-ai',{body:{action:'generate_problem',topic:$("pTopic").value.trim(),level:$("pLevel").value}});
+ if(error||data?.error)throw new Error(data?.error||error?.message||'Xəta');
+ const p=data?.problem;if(!p||!Array.isArray(p.tests))throw new Error('Natamam cavab');
+ $("pTitle").value=p.title;$("pDesc").value=p.description;$("pTopic").value=p.topic||'';
+ if(['Beginner','Easy','Medium','Hard'].includes(p.level))$("pLevel").value=p.level;
+ if(Number.isInteger(p.points)&&p.points>0)$("pPoints").value=p.points;
+ $("pIn").value=p.sample_in||'';$("pOut").value=p.sample_out||'';
+ const enc=v=>String(v).replace(/\n/g,'\\n');
+ $("pTests").value=p.tests.map(t=>enc(t.input)+' => '+enc(t.expected)).join('\n');
+ status.textContent='Hazırdır. Şərti və testləri yoxla, sonra məsələni əlavə et.';
+ }catch(e){status.textContent='Xəta: '+e.message}finally{btn.disabled=false}
+};
 $("addProblem").onclick=async()=>{
  const title=$("pTitle").value.trim(),desc=$("pDesc").value.trim(),points=+$("pPoints").value,un=v=>v.trim().replace(/\\n/g,"\n");
  const lines=$("pTests").value.split("\n").filter(l=>l.trim()),tests=lines.map(l=>l.split("=>"));
